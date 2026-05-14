@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест: Твой Архетип | Система 7 Основ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #001f3f;
+            --accent-color: #C5A059;
+            --bg-color: #f4f4f9;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Контейнер: Центрированная карточка с мягкой тенью */
+        #quiz-container {
+            background: white;
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Индикация: Progress-bar */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: #eee;
+            border-radius: 3px;
+            margin-bottom: 30px;
+        }
+
+        #progress-bar {
+            height: 100%;
+            background: var(--accent-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-number {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 10px;
+            text-align: right;
+        }
+
+        h2 {
+            color: var(--primary-color);
+            font-size: 22px;
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Интерактив: Плавная подсветка вариантов */
+        .option-btn {
+            padding: 15px 20px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            background: none;
+            cursor: pointer;
+            text-align: left;
+            font-size: 16px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .option-btn:hover {
+            border-color: var(--accent-color);
+            background-color: rgba(197, 160, 89, 0.05);
+            transform: translateY(-2px);
+        }
+
+        /* Анимация перехода */
+        .fade-out { opacity: 0; transform: translateX(-20px); transition: 0.3s; }
+        .fade-in { opacity: 1; transform: translateX(0); transition: 0.3s; }
+
+        #result-screen { display: none; text-align: center; }
+        
+        .result-header { font-size: 28px; font-weight: 700; color: var(--primary-color); margin-bottom: 20px; }
+        .archetype-name { font-size: 32px; color: var(--accent-color); margin-bottom: 15px; text-transform: uppercase; }
+        .description-box { text-align: left; background: #fdfbf7; padding: 20px; border-left: 4px solid var(--accent-color); margin-bottom: 25px; }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: white;
+            padding: 18px 30px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 700;
+            margin-top: 20px;
+            transition: background 0.3s;
+        }
+
+        .cta-btn:hover { background: #003366; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="quiz-screen">
+        <div class="question-number" id="q-counter">Вопрос 1 из 10</div>
+        <div class="progress-container"><div id="progress-bar"></div></div>
+        <h2 id="question-text">Загрузка вопроса...</h2>
+        <div class="options" id="options-container"></div>
+    </div>
+
+    <div id="result-screen">
+        <div class="result-header">ТВОЙ ПРОФИЛЬ ГОТОВ! 🧬</div>
+        <div class="archetype-name" id="res-archetype">Архетип</div>
+        <div class="description-box">
+            <p><strong>Светлая сторона:</strong> <span id="res-light"></span></p>
+            <p><strong>Твоя тень:</strong> <span id="res-shadow"></span></p>
+        </div>
+        <p>Помни: твоя Тень — это не приговор, а скрытый ресурс. Если её приручить, она даст тебе в 10 раз больше энергии. [cite: 63, 64]</p>
+        <a href="#" class="cta-btn">✨ УЗНАТЬ РЕЦЕПТ СЧАСТЬЯ</a>
+    </div>
+</div>
+
+<script>
+    // 1. Структура данных (JSON) на основе файла 
+    const questions = [
+        {
+            q: "Представь, что ты оказался в незнакомом городе, где назревает серьезный хаос. Твоя первая спонтанная реакция?",
+            options: [
+                { text: "Возглавлю людей, чтобы навести порядок и дать четкие инструкции.", tags: ["Правитель", "Воин"] },
+                { text: "Найду тех, кому страшно или больно, и постараюсь их успокоить.", tags: ["Родитель", "Целитель"] },
+                { text: "Буду наблюдать со стороны, анализируя причины происходящего.", tags: ["Ученый", "Архивариус"] },
+                { text: "Воспользуюсь моментом, чтобы устроить перформанс или найти в этом юмор.", tags: ["Шут", "Маг"] }
+            ]
+        },
+        {
+            q: "Какая награда за проделанную работу для тебя самая ценная?",
+            options: [
+                { text: "Публичное признание моего авторитета и влияния.", tags: ["Правитель", "Учитель"] },
+                { text: "Искренняя благодарность и тепло в глазах другого человека.", tags: ["Родитель", "Целитель"] },
+                { text: "Ощущение, что я разгадал сложную задачу или узнал тайну.", tags: ["Ученый", "Маг"] },
+                { text: "Возможность просто хорошо провести время и быть свободным от обязательств.", tags: ["Шут", "Ребенок"] }
+            ]
+        },
+        {
+            q: "Твой близкий человек совершил серьезную ошибку. Твои действия?",
+            options: [
+                { text: "Проанализирую, почему это произошло, и дам логичный совет на будущее.", tags: ["Ученый", "Учитель"] },
+                { text: "Обниму, накормлю и скажу, что я рядом, несмотря ни на что.", tags: ["Родитель", "Целитель"] },
+                { text: "Строго укажу на последствия, чтобы ошибка не повторилась.", tags: ["Воин", "Жрец"] },
+                { text: "Переведу тему в шутку, чтобы снять напряжение.", tags: ["Шут", "Ребенок"] }
+            ]
+        },
+        {
+            q: "Что тебя больше всего вдохновляет в людях?",
+            options: [
+                { text: "Их умение достигать целей и управлять структурами.", tags: ["Правитель", "Воин"] },
+                { text: "Их доброта, милосердие и готовность прийти на помощь.", tags: ["Родитель", "Целитель"] },
+                { text: "Интеллект, жажда знаний и глубина мысли.", tags: ["Ученый", "Жрец"] },
+                { text: "Творческий хаос, харизма и умение удивлять.", tags: ["Шут", "Маг"] }
+            ]
+        },
+        {
+            q: "Какую книгу или фильм ты выберешь для вечера?",
+            options: [
+                { text: "Пособие по стратегии, управлению или биографию лидера.", tags: ["Правитель", "Архивариус"] },
+                { text: "Трогательную семейную драму или историю о помощи людям.", tags: ["Родитель", "Исполнитель"] },
+                { text: "Научную фантастику, детектив или философский трактат.", tags: ["Ученый", "Жрец"] },
+                { text: "Комедию, фэнтези или что-то авангардное.", tags: ["Шут", "Маг"] }
+            ]
+        },
+        {
+            q: "Твой идеальный отпуск — это:",
+            options: [
+                { text: "Четко спланированный тур по историческим местам и дворцам.", tags: ["Правитель", "Архивариус"] },
+                { text: "Уютный дом у моря с семьей или близкими друзьями.", tags: ["Родитель", "Исполнитель"] },
+                { text: "Экспедиция в неизведанные места или ретрит в тишине.", tags: ["Ученый", "Жрец"] },
+                { text: "Спонтанная поездка на карнавал или фестиваль.", tags: ["Шут", "Ребенок"] }
+            ]
+        },
+        {
+            q: "Какую роль ты обычно занимаешь в команде?",
+            options: [
+                { text: "Лидер, принимающий окончательное решение.", tags: ["Правитель", "Воин"] },
+                { text: "«Душа» компании, сглаживающая конфликты.", tags: ["Родитель", "Целитель"] },
+                { text: "Эксперт, проверяющий факты и логику.", tags: ["Ученый", "Архивариус"] },
+                { text: "Идейный вдохновитель или тот, кто разряжает обстановку.", tags: ["Шут", "Маг"] }
+            ]
+        },
+        {
+            q: "Что для тебя является признаком успеха?",
+            options: [
+                { text: "Статус, власть и порядок в делах.", tags: ["Правитель", "Учитель"] },
+                { text: "Крепкая семья и благодарные ученики/последователи.", tags: ["Родитель", "Целитель"] },
+                { text: "Понимание того, как устроен этот мир.", tags: ["Ученый", "Маг"] },
+                { text: "Внутренняя свобода и возможность играть по своим правилам.", tags: ["Шут", "Ребенок"] }
+            ]
+        },
+        {
+            q: "В чем твоя самая большая «слабость» в отношениях с людьми?",
+            options: [
+                { text: "Бываю слишком холодным и критичным, отталкивая людей логикой.", tags: ["Ученый", "Жрец"] },
+                { text: "Слишком много отдаю и опекаю, а потом злюсь, что не ценят.", tags: ["Родитель", "Целитель"] },
+                { text: "Боюсь брать на себя ответственность и прячусь за чужие спины.", tags: ["Исполнитель", "Ребенок"] },
+                { text: "Манипулирую чувствами других, чтобы получить свое.", tags: ["Маг", "Правитель"] }
+            ]
+        },
+        {
+            q: "Какое состояние пугает тебя больше всего?",
+            options: [
+                { text: "Потеря авторитета и контроля над своей жизнью.", tags: ["Правитель", "Воин"] },
+                { text: "Ощущение, что я — «пустое место», которое ничего не решает.", tags: ["Исполнитель", "Шут"] },
+                { text: "Признание того, что я чего-то не знаю или ошибаюсь.", tags: ["Ученый", "Учитель"] },
+                { text: "Одиночество и осознание, что я никому не нужен.", tags: ["Родитель", "Целитель"] }
+            ]
+        }
+    ];
+
+    const archetypeDetails = {
+        "Правитель": { light: "Мудрое руководство, создание порядка и стратегии.", shadow: "Авторитаризм, страх потери контроля, тирания." },
+        "Воин": { light: "Смелость, дисциплина, защита границ и достижение целей.", shadow: "Бесцельная агрессия, подавление других, насилие." },
+        "Ученый": { light: "Ясность ума, объективность, поиск истины.", shadow: "Эмоциональная холодность, чрезмерный критицизм." },
+        "Родитель": { light: "Безусловная поддержка, забота, создание уюта.", shadow: "Гиперопека, манипуляция чувством вины." },
+        "Шут": { light: "Свобода самовыражения, радость, жизнь в моменте.", shadow: "Безответственность, цинизм, неумение созидать." },
+        "Маг": { light: "Трансформация реальности, видение скрытых смыслов.", shadow: "Манипуляция, использование знаний во вред, гордыня." },
+        "Жрец": { light: "Духовная вертикаль, хранение смыслов и традиций.", shadow: "Фанатизм, догматизм, отрыв от реальности." },
+        "Учитель": { light: "Передача знаний, терпение, раскрытие потенциала других.", shadow: "Поучательство, высокомерие, нетерпимость к иному мнению." },
+        "Целитель": { light: "Восстановление целостности, эмпатия, исцеление состоянием.", shadow: "Спасательство (жертвенность), эмоциональное выгорание." },
+        "Ребенок": { light: "Искренность, вера в чудеса, творческая энергия.", shadow: "Инфантильность, капризность, нежелание взрослеть." },
+        "Исполнитель": { light: "Надежность, мастерство, внимание к деталям.", shadow: "Отсутствие своего мнения, слепое подчинение, страх ошибки." },
+        "Архивариус": { light: "Систематизация опыта, сохранение структуры и памяти.", shadow: "Занудство, накопительство ненужного, страх перемен." }
+    };
+
+    // 2. Программная логика (JS)
+    let currentQuestion = 0;
+    const scores = { "Воин": 0, "Родитель": 0, "Ученый": 0, "Правитель": 0, "Маг": 0, "Жрец": 0, "Учитель": 0, "Целитель": 0, "Ребенок": 0, "Шут": 0, "Исполнитель": 0, "Архивариус": 0 };
+
+    function initQuiz() {
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentQuestion];
+        const container = document.getElementById('quiz-screen');
+        
+        document.getElementById('q-counter').innerText = `Вопрос ${currentQuestion + 1} из ${questions.length}`;
+        document.getElementById('progress-bar').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+        document.getElementById('question-text').innerText = q.q;
+        
+        const optionsDiv = document.getElementById('options-container');
+        optionsDiv.innerHTML = '';
+        
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt.text;
+            btn.onclick = () => handleAnswer(opt.tags);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(tags) {
+        tags.forEach(tag => scores[tag]++);
+        
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+            const container = document.getElementById('quiz-screen');
+            container.classList.add('fade-out');
+            setTimeout(() => {
+                showQuestion();
+                container.classList.remove('fade-out');
+                container.classList.add('fade-in');
+            }, 300);
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    const resultScreen = document.getElementById('result-screen');
+    resultScreen.style.display = 'block';
+
+    // 1. Определяем победителя
+    let winner = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+    
+    // 2. Выводим данные на экран
+    const details = archetypeDetails[winner] || { light: "Гармония", shadow: "Скрытые блоки" };
+    document.getElementById('res-archetype').innerText = winner;
+    document.getElementById('res-light').innerText = details.light;
+    document.getElementById('res-shadow').innerText = details.shadow;
+
+    // 3. Формируем ПРАВИЛЬНУЮ ссылку для кнопки
+    // Используем базовую ссылку без лишних utm-меток в конце
+    const baseLink = "https://vk.com/app5898182_-228435158#s=3694183"; 
+    const finalLink = `${baseLink}&utm_source=${encodeURIComponent(winner)}`;
+
+document.querySelector('.cta-btn').href = finalLink;
+    
+    document.querySelector('.cta-btn').href = finalLink;
+
+}
+
+    initQuiz();
+</script>
+</body>
+</html>
